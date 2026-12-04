@@ -1,0 +1,29 @@
+name: Build from zip
+on:
+  workflow_dispatch:
+  push:
+    paths: ["MaterialYouTV.zip", ".github/workflows/build-from-zip.yml"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q MaterialYouTV.zip && chmod +x MaterialYouTV/gradlew
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: MaterialYouTV
+      - run: ./gradlew --no-daemon --stacktrace :tv-launcher:assembleRelease :phone-companion:assembleRelease
+        working-directory: MaterialYouTV
+      - run: |
+          mkdir dist
+          cp MaterialYouTV/tv-launcher/build/outputs/apk/release/*.apk dist/material-you-tv-launcher.apk
+          cp MaterialYouTV/phone-companion/build/outputs/apk/release/*.apk dist/material-you-tv-companion.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: dist/*.apk
