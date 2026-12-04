@@ -1,0 +1,44 @@
+name: Build APKs
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to attach APKs to a release when you push a v* tag
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build both APKs
+        run: ./gradlew --no-daemon --stacktrace :tv-launcher:assembleRelease :phone-companion:assembleRelease
+
+      - name: Rename APKs
+        run: |
+          mkdir -p dist
+          cp tv-launcher/build/outputs/apk/release/*.apk dist/material-you-tv-launcher.apk
+          cp phone-companion/build/outputs/apk/release/*.apk dist/material-you-tv-companion.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: dist/*.apk
+
+      - name: Attach to GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
